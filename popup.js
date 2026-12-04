@@ -1,43 +1,32 @@
-let speaking = false;
-let utterance = null;
-let speechRate = 0.5; // Initial speech rate set to "slow"
+// popup.js — UI only; speech is handled by background.js via chrome.tts.
+const textInput = document.getElementById('textToSpeak');
+const rateSlider = document.getElementById('speechRate');
+const rateValue = document.getElementById('rateValue');
+
+function currentRate() {
+  return parseFloat(rateSlider.value);
+}
 
 function speakText() {
-  const textToSpeak = document.getElementById('textToSpeak').value;
-  if (textToSpeak) {
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      speaking = false;
-    } else {
-      utterance = new SpeechSynthesisUtterance(textToSpeak);
-      utterance.lang = 'en-US';
-      utterance.rate = speechRate;
-      speaking = true;
-      utterance.onend = function() {
-        speaking = false;
-      };
-      window.speechSynthesis.speak(utterance);
-    }
+  const text = textInput.value.trim();
+  if (text) {
+    chrome.runtime.sendMessage({ action: 'speak', text, rate: currentRate() });
   }
 }
 
 document.getElementById('speakButton').addEventListener('click', speakText);
 
-document.getElementById('stopButton').addEventListener('click', function() {
-  if (speaking) {
-    window.speechSynthesis.cancel();
-    speaking = false;
+document.getElementById('stopButton').addEventListener('click', () => {
+  chrome.runtime.sendMessage({ action: 'stop' });
+});
+
+textInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault();
+    speakText();
   }
 });
 
-// Update speech rate when slider value changes
-const rateSlider = document.getElementById('speechRate');
-const rateValue = document.getElementById('rateValue');
-
-rateSlider.addEventListener('input', function() {
-  speechRate = parseFloat(rateSlider.value);
-  rateValue.textContent = speechRate.toFixed(1);
-  if (speaking) {
-    utterance.rate = speechRate;
-  }
+rateSlider.addEventListener('input', () => {
+  rateValue.textContent = currentRate().toFixed(1);
 });
